@@ -3,8 +3,9 @@ Type: Package
 Title: Sensitivity Analysis for Single-Cell Trajectories and Graph Statistics
 Version: 0.5.1
 Config/LineageAudit/Status: Release Candidate
-Authors@R: person("LineageAudit", "Authors", email = "maintainer@example.invalid",
-    role = c("aut", "cre"))
+Authors@R: c(
+    person("LineageAudit", "Authors", role = "aut"),
+    person(family = "gaoyuan", role = "cre", email = "maintainer@example.invalid"))
 Description: Provides metric graph projection, path membership comparison,
     spline trends, and finite-sample membership sensitivity bounds for
     single-cell trajectory analyses. Also computes gene-wise Moran's I on
@@ -28,5 +29,5 @@ SystemRequirements: Python (>= 3.9, optional for fixed-graph conditional exact t
 NeedsCompilation: yes
 Roxygen: list(markdown = TRUE)
 RoxygenNote: 7.3.3
-Author: LineageAudit Authors [aut, cre]
-Maintainer: LineageAudit Authors <maintainer@example.invalid>
+Author: LineageAudit Authors [aut], gaoyuan [cre]
+Maintainer: gaoyuan <maintainer@example.invalid>
