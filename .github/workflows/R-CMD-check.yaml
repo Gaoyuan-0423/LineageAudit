@@ -20,6 +20,7 @@ jobs:
           - {os: windows-latest, r: 'release'}
           - {os: ubuntu-latest, r: 'release'}
           - {os: macos-latest, r: 'release'}
+          - {os: ubuntu-latest, r: '4.5.3'}
 
     env:
       GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
@@ -43,14 +44,17 @@ jobs:
             spdep@1.4-2
           needs: check
 
-      - name: Verify the graph regression dependencies
+      - name: Verify the graph and optional adapter dependencies
         shell: Rscript {0}
         run: |
           versions <- vapply(c("monocle3", "spdep"), function(pkg) {
             stopifnot(requireNamespace(pkg, quietly = TRUE))
             as.character(packageVersion(pkg))
           }, character(1))
-          print(versions)
+          optional <- vapply(c("monocle", "pheatmap", "slingshot", "SeuratObject"), function(pkg) {
+            if (requireNamespace(pkg, quietly = TRUE)) as.character(packageVersion(pkg)) else NA_character_
+          }, character(1))
+          print(c(versions, optional))
           stopifnot(packageVersion("monocle3") == "1.4.27", packageVersion("spdep") == "1.4-2")
 
       - uses: r-lib/actions/check-r-package@v2

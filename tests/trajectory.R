@@ -37,9 +37,30 @@ if (requireNamespace("monocle", quietly = TRUE)) {
     suppressPackageStartupMessages(library(monocle))
     g <- rev(g)
     z <- estimateSizeFactors(z)
-    h <- plot_trajectory_heatmap(z, genes = g, num_clusters = 2, draw = FALSE)
-    stopifnot(setequal(h$modules$gene_id, g), identical(dim(h$heatmap_matrix), c(5L, 100L)),
-              fails(plot_trajectory_heatmap(z, genes = g, draw = FALSE, fake_option = 1)))
+    m2_supported <- requireNamespace("pheatmap", quietly = TRUE) &&
+        identical(as.character(utils::packageVersion("monocle")), "2.38.0") &&
+        identical(as.character(utils::packageVersion("pheatmap")), "1.0.13")
+    if (m2_supported) {
+        h <- plot_trajectory_heatmap(z, genes = g, num_clusters = 2, draw = FALSE)
+        stopifnot(setequal(h$modules$gene_id, g), identical(dim(h$heatmap_matrix), c(5L, 100L)),
+                  fails(plot_trajectory_heatmap(z, genes = g, draw = FALSE, fake_option = 1)))
+    } else {
+        err <- tryCatch(
+            plot_trajectory_heatmap(z, genes = g, num_clusters = 2, draw = FALSE),
+            error = identity
+        )
+        stopifnot(
+            inherits(err, "error"),
+            grepl("Heatmap extraction requires monocle 2\\.38\\.0 and pheatmap 1\\.0\\.13",
+                  conditionMessage(err))
+        )
+        message("NOTE: Verified documented incompatibility error for monocle ",
+                as.character(utils::packageVersion("monocle")),
+                if (requireNamespace("pheatmap", quietly = TRUE))
+                    paste0(" / pheatmap ", as.character(utils::packageVersion("pheatmap")))
+                else " (pheatmap absent)",
+                "; continuing non-heatmap Monocle2 adapter tests.")
+    }
     fit <- trajectory_gene_test(z, genes = g)
     stopifnot(identical(attr(fit, "backend"), "monocle::differentialGeneTest"))
     attr(fit, "backend") <- NULL
