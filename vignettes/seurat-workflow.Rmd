@@ -1,0 +1,149 @@
+---
+title: "Auditing Trajectory Path Membership from Seurat v5"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Auditing Trajectory Path Membership from Seurat v5}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
+```
+
+## Overview
+
+This short tutorial shows how to take a clustered single-cell count dataset
+(starting from a `SeuratObject` v5 object when available, or a sparse
+`dgCMatrix` directly) through a complete **LineageAudit** workflow:
+
+1. Import counts with explicit measurement units (`fg_trajectory()`).
+2. Compare two defensible ordering feature sets (`ordering_features()`,
+   `learn_trajectory()`, `project_trajectory()`, `compare_paths()`).
+3. Quantify finite-sample gene expression effect bounds under bounded path
+   membership exchange (`member_sensitivity()`, `trajectory_audit()`).
+
+## 1. Construct a small branching Seurat v5 dataset
+
+```{r make-data}
+library(LineageAudit)
+library(Matrix)
+
+set.seed(2026)
+n_cells <- 150L
+n_genes <- 80L
+clusters <- rep(c("root", "mid", "branchA", "branchB", "side"), each = 30L)
+names(clusters) <- paste0("cell_", seq_len(n_cells))
+
+# Latent progression along two diverging paths plus a side cluster
+prog <- c(
+  runif(30, 0.0, 0.3),
+  runif(30, 0.3, 0.6),
+  runif(30, 0.6, 1.0),
+  runif(30, 0.6, 1.0),
+  runif(30, 0.2, 0.7)
+)
+
+mu <- matrix(0.4, nrow = n_genes, ncol = n_cells)
+# Shared early-to-late gradient genes (genes 1..15)
+for (g in 1:15) mu[g, ] <- 0.3 + 4.0 * prog
+# Branch-A-enriched genes (genes 16..30)
+for (g in 16:30) mu[g, clusters == "branchA"] <- 4.5
+# Branch-B-enriched genes (genes 31..45)
+for (g in 31:45) mu[g, clusters == "branchB"] <- 4.5
+# Side-cluster noisy genes (genes 46..60)
+for (g in 46:60) mu[g, clusters == "side"] <- 5.0
+
+counts <- Matrix::Matrix(
+  matrix(stats::rpois(n_genes * n_cells, as.vector(mu)), nrow = n_genes, ncol = n_cells),
+  sparse = TRUE
+)
+rownames(counts) <- paste0("Gene", sprintf("%02d", seq_len(n_genes)))
+colnames(counts) <- names(clusters)
+meta <- data.frame(cluster = clusters, row.names = names(clusters), stringsAsFactors = FALSE)
+
+if (requireNamespace("SeuratObject", quietly = TRUE)) {
+  assay5 <- SeuratObject::CreateAssay5Object(counts = counts)
+  seu <- SeuratObject::CreateSeuratObject(counts = assay5, meta.data = meta)
+  traj <- fg_trajectory(seu, expression_type = "counts")
+} else {
+  traj <- fg_trajectory(counts, expression_type = "counts", cells = meta)
+}
+traj
+```
+
+## 2. Compare path membership under global vs. endpoint ordering features
+
+We hold the cluster labels, root (`"root"`), and terminal states (`"branchA"`,
+`"branchB"`) fixed, and vary only the 30 ordering features used to build the
+trajectory embedding and centroid MST.
+
+```{r compare-paths}
+f_global <- ordering_features(traj, method = "global", n = 30L)
+f_endpoint <- ordering_features(
+  traj, method = "endpoint", n = 30L,
+  start = names(clusters)[clusters == "root"],
+  end = names(clusters)[clusters %in% c("branchA", "branchB")]
+)
+
+fit_global <- project_trajectory(
+  learn_trajectory(traj, engine = "mst", genes = f_global, clusters = "cluster", dims = 4L),
+  root = "root", targets = c(A = "branchA", B = "branchB")
+)
+fit_endpoint <- project_trajectory(
+  learn_trajectory(traj, engine = "mst", genes = f_endpoint, clusters = "cluster", dims = 4L),
+  root = "root", targets = c(A = "branchA", B = "branchB")
+)
+
+cmp_A <- compare_paths(list(global = fit_global$paths$A, endpoint = fit_endpoint$paths$A))
+cmp_A$summary
+```
+
+Notice that `compare_paths()` separates **full-path membership overlap**
+(`jaccard`, denominator = union of cells across both definitions) from
+**shared-cell rank correlation** (`spearman`, denominator = `common` cells only).
+
+## 3. Finite-sample expression bounds under bounded membership exchange
+
+Next, we split the reference path (`fit_global$paths$A`) into early and late
+stages at the midpoint of its arc-length span, treat the intersection of both
+path definitions as the core and their union as the candidate pool, and compute
+worst-case late-minus-early mean `log1p(count / size_factor)` bounds under
+0%, 5%, and 10% bounded exchanges.
+
+```{r member-sensitivity}
+sets <- list(
+  global = fit_global$cell_id[fit_global$paths$A$member],
+  endpoint = fit_endpoint$cell_id[fit_endpoint$paths$A$member]
+)
+core <- Reduce(intersect, sets)
+pool <- Reduce(union, sets)
+
+arc <- fit_global$projection$cells$arc_length
+cut <- mean(range(arc[fit_global$paths$A$member]))
+stages <- lapply(list(early = arc <= cut, late = arc > cut), function(ok) {
+  ids <- fit_global$cell_id[is.finite(arc) & ok]
+  list(
+    core = intersect(ids, core),
+    boundary = intersect(ids, setdiff(pool, core)),
+    reference = intersect(ids, sets$global)
+  )
+})
+
+panel <- rownames(counts)[1:20]
+y <- log1p(sweep(as.matrix(counts[panel, , drop = FALSE]), 2, fit_global$size_factors, "/"))
+sens <- member_sensitivity(
+  y, stages,
+  weights = c(-1, 1),
+  fractions = c(0, 0.05, 0.10),
+  margin = 0.1
+)
+
+audit <- trajectory_audit(ordering = cmp_A, membership = sens, path = "A", fraction = 0.10)
+head(audit$genes)
+sens$limits
+```
+
+Always inspect `sens$limits` alongside the bounds: if a stage has zero
+removable boundary cells, the bound cannot widen regardless of the nominal
+exchange fraction.

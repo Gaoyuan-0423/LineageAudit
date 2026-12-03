@@ -1,0 +1,42 @@
+LineageAudit uses the sparse C++ B2 implementation from the local FastGraph
+Phase 0 project. The R adapter follows the input and output semantics of
+Monocle3 graph_test and my.moran.test (1.4.27, commit
+536f1033d6de7c957f26a1f403f81efbd825e0db).
+https://github.com/cole-trapnell-lab/monocle3/blob/536f1033d6de7c957f26a1f403f81efbd825e0db/R/graph_test.R
+
+Monocle3 is distributed under the following license.
+
+Copyright (c) 2019 Cole Trapnell
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+Optional trajectory adapters invoke the installed Bioconductor package
+monocle (2.38.0, Artistic-2.0), developed by Cole Trapnell and colleagues.
+https://bioconductor.org/packages/monocle/
+Monocle 2, DDRTree, VGAM and spdep retain their own licenses. No source
+snapshot, binary or example dataset from these projects is bundled in this
+package. Local upstream audit and comparison materials reside outside it.
+
+The independent local N2A metric graph, N3A member bounds, and N1
+exact_tail.py are adapted or retained with their original scope.
+LineageAudit calls installed slingshot and igraph when requested.
+Graph projection, MSTs, splines and trimming are established methods.
+No claim of ownership over upstream methods or third-party data is made.
+
+LineageAudit is the publication candidate of the local FastGraph project.

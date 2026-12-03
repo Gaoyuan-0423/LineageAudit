@@ -1,0 +1,32 @@
+Package: LineageAudit
+Type: Package
+Title: Sensitivity Analysis for Single-Cell Trajectories and Graph Statistics
+Version: 0.5.1
+Config/LineageAudit/Status: Release Candidate
+Authors@R: person("LineageAudit", "Authors", email = "maintainer@example.invalid",
+    role = c("aut", "cre"))
+Description: Provides metric graph projection, path membership comparison,
+    spline trends, and finite-sample membership sensitivity bounds for
+    single-cell trajectory analyses. Also computes gene-wise Moran's I on
+    Monocle3 cell graphs with a sparse C++ kernel matching Monocle3's
+    randomisation variance, tail tests, failed-row handling, and
+    multiple-testing adjustment, with optional session caching and explicit
+    reusable graph objects. Optional adapters extract native trajectory
+    metadata and invoke Monocle 2, Monocle 3, Slingshot, or Seurat v5 objects.
+License: MIT + file LICENSE
+Encoding: UTF-8
+Depends: R (>= 4.1.0)
+Imports: digest, grDevices, graphics, igraph, Matrix, methods,
+        parallel, RANN, Rcpp, SingleCellExperiment, splines, stats,
+        SummarizedExperiment, utils
+Suggests: monocle3, spdep, slingshot, BiocGenerics, slam, Biobase,
+        monocle, pheatmap, SeuratObject (>= 5.0.0), VGAM, knitr,
+        rmarkdown
+VignetteBuilder: knitr
+LinkingTo: Rcpp
+SystemRequirements: Python (>= 3.9, optional for fixed-graph conditional exact tails)
+NeedsCompilation: yes
+Roxygen: list(markdown = TRUE)
+RoxygenNote: 7.3.3
+Author: LineageAudit Authors [aut, cre]
+Maintainer: LineageAudit Authors <maintainer@example.invalid>
