@@ -5,7 +5,7 @@ Version: 0.5.1
 Config/LineageAudit/Status: Release Candidate
 Authors@R: c(
     person("LineageAudit", "Authors", role = "aut"),
-    person(family = "gaoyuan", role = "cre", email = "maintainer@example.invalid"))
+    person(family = "gaoyuan", role = "cre", email = "kururu1799@gmail.com"))
 Description: Provides metric graph projection, path membership comparison,
     spline trends, and finite-sample membership sensitivity bounds for
     single-cell trajectory analyses. Also computes gene-wise Moran's I on
@@ -30,4 +30,4 @@ NeedsCompilation: yes
 Roxygen: list(markdown = TRUE)
 RoxygenNote: 7.3.3
 Author: LineageAudit Authors [aut], gaoyuan [cre]
-Maintainer: gaoyuan <maintainer@example.invalid>
+Maintainer: gaoyuan <kururu1799@gmail.com>
