@@ -33,11 +33,25 @@ jobs:
         with:
           r-version: ${{ matrix.config.r }}
           use-public-rspm: true
+          # The audited Monocle3 release and BPCells are distributed outside CRAN.
+          extra-repositories: https://blaserlab.r-universe.dev,https://bnprks.r-universe.dev
 
       - uses: r-lib/actions/setup-r-dependencies@v2
         with:
-          extra-packages: any::rcmdcheck
+          extra-packages: |
+            any::rcmdcheck
+            spdep@1.4-2
           needs: check
+
+      - name: Verify the graph regression dependencies
+        shell: Rscript {0}
+        run: |
+          versions <- vapply(c("monocle3", "spdep"), function(pkg) {
+            stopifnot(requireNamespace(pkg, quietly = TRUE))
+            as.character(packageVersion(pkg))
+          }, character(1))
+          print(versions)
+          stopifnot(packageVersion("monocle3") == "1.4.27", packageVersion("spdep") == "1.4-2")
 
       - uses: r-lib/actions/check-r-package@v2
         with:
